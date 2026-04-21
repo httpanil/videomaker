@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+uploads/
+tmp/
+exports/
+images/
+videomaker V1.2/

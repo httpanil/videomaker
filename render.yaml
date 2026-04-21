@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: videomaker-v1-3
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: VIDEO_MAKER_WORKERS
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "8"
+      - key: GUNICORN_TIMEOUT
+        value: "120"
+      - key: MAX_UPLOAD_MB
+        value: "256"
+      - key: VIDEO_MAKER_DATA_DIR
+        value: /app/data
+    disk:
+      name: videomaker-data
+      mountPath: /app/data
+      sizeGB: 10

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+uploads/
+tmp/
+exports/
+images/
+*.mp4
+*.wav
+*.mp3
+*.jpg
+*.jpeg
+*.png
+*.webp
+videomaker V1.2/

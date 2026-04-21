@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoMaker V1.3</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow">VideoMaker V1.3</p>
+        <h1>Turn a voice-over into a finished video without leaving the browser.</h1>
+        <p class="intro">Upload your audio, choose how images should be added, and let the render queue build the final MP4 for you. When it finishes, you can preview it immediately and download it from the same page.</p>
+        <div class="hero-actions">
+          <a class="primary" href="#create-video">Create a video</a>
+          <a class="ghost" href="#how-to-use">How it works</a>
+        </div>
+        <div class="meta-row">
+          <span>Background workers: {{ queue_workers }}</span>
+          <span>Storage path: {{ data_dir }}</span>
+        </div>
+      </div>
+      <aside class="hero-panel">
+        <h2>What you need</h2>
+        <ul class="check-list">
+          <li>One voice-over audio file</li>
+          <li>Either uploaded images or 3+ keywords</li>
+          <li>A few minutes while the render runs</li>
+        </ul>
+        <p class="panel-note">Best for explainers, short reels, narrated slideshows, and simple faceless content.</p>
+      </aside>
+    </section>
+
+    <section class="card create-card" id="create-video">
+      <div class="section-head">
+        <p class="section-kicker">Create</p>
+        <h2>Start a new video render</h2>
+        <p class="section-copy">Fill in the form from top to bottom. Manual mode is best when you already have your images. Auto mode is best when you want the app to collect them from your keywords.</p>
+      </div>
+
+      <form method="post" action="/create" enctype="multipart/form-data" id="video-form">
+        <div class="grid">
+          <label class="field">
+            <span>1. Voice-over audio</span>
+            <small>Upload one narration file in MP3, WAV, M4A, AAC, or OGG format.</small>
+            <input type="file" name="audio" accept=".mp3,.wav,.m4a,.aac,.ogg" required>
+          </label>
+
+          <label class="field">
+            <span>2. Video format</span>
+            <small>Choose landscape for YouTube style videos or portrait for shorts and reels.</small>
+            <select name="orientation">
+              <option value="long">Long video (1280 x 720)</option>
+              <option value="short">Short video (1080 x 1920)</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset class="mode-switch">
+          <legend>3. Choose how images should be added</legend>
+          <label><input type="radio" name="image_mode" value="manual" checked> I want to upload my own images</label>
+          <label><input type="radio" name="image_mode" value="auto"> I want the app to fetch images using keywords</label>
+        </fieldset>
+
+        <div class="grid" id="manual-fields">
+          <label class="field full">
+            <span>4A. Upload images</span>
+            <small>Add one or more JPG, PNG, or WEBP images. The app will animate them into the video.</small>
+            <input type="file" name="images" accept=".png,.jpg,.jpeg,.webp" multiple>
+          </label>
+        </div>
+
+        <div class="grid hidden" id="auto-fields">
+          <label class="field full">
+            <span>4B. Add keywords</span>
+            <small>Enter at least 3 keywords separated by commas so the app can find relevant images.</small>
+            <input type="text" name="keywords" placeholder="Enter at least 3 keywords separated by commas">
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="submit-button">Create video</button>
+          <p class="inline-note">The page stays responsive while your video renders in the background, and you can preview the result right here when it is done.</p>
+        </div>
+      </form>
+
+      <section class="job-panel hidden" id="job-panel" aria-live="polite">
+        <div class="job-head">
+          <h2>Render status</h2>
+          <span class="job-badge" id="job-status">Queued</span>
+        </div>
+        <p class="job-message" id="job-message">Waiting to start</p>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="job-percent" id="job-percent">0%</p>
+        <div class="job-actions hidden" id="job-actions">
+          <a class="download-link" id="download-link" href="#">Download video</a>
+        </div>
+        <div class="preview-panel hidden" id="preview-panel">
+          <div class="preview-head">
+            <h3>Final video preview</h3>
+            <p>Watch the generated video before you download it.</p>
+          </div>
+          <div class="video-frame">
+            <video id="video-preview" controls playsinline preload="metadata"></video>
+          </div>
+        </div>
+        <p class="job-error hidden" id="job-error"></p>
+      </section>
+    </section>
+
+    <section class="card guidance">
+      <div class="section-head">
+        <p class="section-kicker">Tips</p>
+        <h2>Get cleaner results</h2>
+      </div>
+      <div class="tips-grid">
+        <article>
+          <h3>Use clear voice-over audio</h3>
+          <p>Clean narration gives the render pipeline a better base and helps avoid awkward timing.</p>
+        </article>
+        <article>
+          <h3>Choose focused images</h3>
+          <p>Images with a clear subject work best with the zoom and transition effects used in the video.</p>
+        </article>
+        <article>
+          <h3>Use specific keywords</h3>
+          <p>Instead of broad words like nature, try focused phrases like mountain sunrise, hiking trail, forest lake.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <p class="section-kicker">Library</p>
+        <h2>Recent exports</h2>
+        <p class="section-copy">Exports are stored in your runtime data directory. On hosts with ephemeral storage, attach a volume if you want them to persist across redeploys.</p>
+      </div>
+
+      {% if exports %}
+        <ul class="exports">
+          {% for export in exports %}
+            <li>
+              <div>
+                <strong>{{ export.name }}</strong>
+                <p>Ready to watch or download.</p>
+              </div>
+              <div class="export-actions">
+                <a class="text-link" href="/jobs/manual-preview?file={{ export.name }}" target="_blank" rel="noopener">Preview</a>
+                <a class="text-link" href="/jobs/manual-download?file={{ export.name }}">Download</a>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">No exported videos yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card how-to-use" id="how-to-use">
+      <div class="section-head">
+        <p class="section-kicker">Help</p>
+        <h2>How to use VideoMaker V1.3</h2>
+      </div>
+      <div class="steps">
+        <article>
+          <span>01</span>
+          <h3>Upload your voice-over</h3>
+          <p>Start with the narration or spoken audio you want the video to follow.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Pick your video format</h3>
+          <p>Choose long video for widescreen or short video for vertical platforms.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Add images your way</h3>
+          <p>Upload your own images or switch to keyword mode and let the app gather them.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h3>Render, preview, download</h3>
+          <p>Click Create video, wait for the progress bar to complete, then preview and download the final MP4.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
